@@ -99,6 +99,8 @@ A piece usually moves through more than one mode, and each format guide names it
 
 **Empty-phrasing test.** Wherever a phrase reaches for an effect ("make people feel something", "drive alignment"), write the specific version from the user's facts: "recognize themselves in the place." When the facts aren't there, cut the phrase.
 
+**Keep what makes it a person's.** Removing tells is half the edit. When the user's own material holds one of these, it stays, even where a rule would smooth it out: a specific, unusual detail ("the lawyer who used to work upstairs from my dentist"); mixed feelings left unresolved ("I think it's mostly good, and something about it still bothers me"); a reference tied to a year or a crowd; a first-person choice the writer can explain; and a real aside or self-correction. These come only from the user. Never add one to make a draft sound human.
+
 **Sound test.** Rewrite anything that reads like a post from someone who just attended a branding conference, a press release for a company that's never done anything interesting, or a consultant summarizing a framework. Rewrite any first sentence anyone could have written. Rewrite anything that avoids every rule and uses none of the voice.
 
 **While composing.**

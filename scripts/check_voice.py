@@ -10,6 +10,12 @@ only, no other file or tool needed.
             evidence and blocks since 1.5)
   V rules   judgment checks for lists of three, choppy prose, sentence
             shapes, sentences said twice and a letter's sentence length
+  H rules   patterns adopted in 1.11 from Humanizer (github.com/blader/
+            humanizer, MIT), which draws on Wikipedia's "Signs of AI
+            writing". Each one was measured on the Brown corpus (500 pieces,
+            about a million words of edited American English from 1961,
+            written before any AI): a pattern blocks only when human writers
+            almost never use it, and warns when they sometimes do
 
 An ID ending in W is the warning half of a rule that was split: the narrow
 form blocks and the common form warns (R02 blocks, R02W warns).
@@ -59,6 +65,10 @@ How the check reads a draft:
     lists are the content, and resume guides spell contractions out; and
     "contributed to" warns (R12W) instead of blocking, since it's the honest
     verb when the writer's part was one of several (1.10)
+  - a word from the H14 list counts only in a group: three different ones
+    within 500 words block, and one alone never does (1.11)
+  - three sentences in a row that open on the same word (H29) warn by rate,
+    and at every run in letters and blurbs (1.11)
 
     python check_voice.py draft.md                      # general (the default)
     python check_voice.py --surface letter   draft.md   # letters, outreach
@@ -83,7 +93,7 @@ import argparse
 import re
 import sys
 
-__version__ = "1.10.0"  # matches the skill's version in CHANGELOG.md
+__version__ = "1.11.0"  # matches the skill's version in CHANGELOG.md
 
 SURFACES = ("letter", "resume", "linkedin", "blurb", "general")
 ALL = frozenset(SURFACES)
@@ -869,17 +879,19 @@ WARN += [
     rule("U09", "candidate", "possible chatbot word",
          r"\bunderscor(?:e|es|ed|ing)\b|\bintricate(?:ly)?\b|\bvibran(?:t|tly|cy)\b",
          "use the plain word, or show the thing the word claims"),
-    rule("U10", "candidate", "'Isn't X. It's Y.'",
-         r"\b(?:this|that|it)\s+(?:isn't|is\s+not|wasn't|was\s+not)\s+(?:an?\s+|the\s+)?(?:[\w-]+\s+){0,2}?[\w-]+\.\s+(?:it's|it\s+is|it\s+was|this\s+is|that's)\s+(?:an?\s+|the\s+)?(?:[\w-]+\s+){0,2}?[\w-]+\.",
-         "say what it is in one sentence"),
     rule("U11", "candidate", "hedge phrase",
          r"\bin\s+many\s+ways\b|\bto\s+some\s+extent\b",
          "say where it holds and where it doesn't, or cut it"),
     rule("U12", "candidate", "'less X, more Y'",
          r"\bless\s+(?!than\b)(?:about\s+)?[\w'-]+(?:\s+[\w'-]+)?\s*(?:,|and|but)\s+(?:and\s+)?more\s+(?!than\b)(?:about\s+)?[\w'-]+",
          "say Y straight"),
+    # 1.11 added symbolizing, fostering, cultivating, encompassing,
+    # contributing to, ensuring, marking and paving the way (Humanizer's
+    # "shallow -ing riders"). U13 now has 6 Brown hits, up from 5, so it
+    # stays a warning.
     rule("U13", "candidate", "trailing lesson",
-         r",\s+(?:highlighting|underscoring|showcasing|demonstrating|reflecting|reinforcing|emphasi[sz]ing|illustrating|signall?ing|cementing|solidifying|proving|reaffirming)\s+(?:the|its|their|our|his|her|a|an|how|that|why)\b",
+         r",\s+(?:highlighting|underscoring|showcasing|demonstrating|reflecting|reinforcing|emphasi[sz]ing|illustrating|signall?ing|cementing|solidifying|proving|reaffirming"
+         r"|symboli[sz]ing|fostering|cultivating|encompassing|contributing\s+to|ensuring|marking|paving\s+the\s+way\s+for)\s+(?:the|its|their|our|his|her|a|an|how|that|why)\b",
          "cut the tail and let the fact stand, or give the lesson its own sentence with evidence"),
     rule("U14", "candidate", "stock setup",
          r"\bwhen\s+it\s+comes\s+to\b|\bat\s+the\s+end\s+of\s+the\s+day\b",
@@ -928,6 +940,288 @@ WARN += [
          "make the thing the subject: 'I'd bring that coaching', not 'and that's the coaching I'd bring'",
          surfaces=L, keep=_points_back),
 ]
+
+# ----------------------------------------- Humanizer patterns, 1.11 ----
+# Adopted from Humanizer 3.1.0 (github.com/blader/humanizer, MIT). Each
+# pattern was run over the Brown corpus: 500 pieces and about a million words
+# of edited American English from 1961, all written before any AI. The counts
+# in the comments are hits in that million words. A pattern blocks only when
+# human writers almost never use it, in line with the blocks above (U01 has 5
+# Brown hits, S03 4, R02 37); it warns when they sometimes do. Humanizer's
+# section numbers are given so each rule can be traced to its source.
+
+# A heading in title case (H27): three or more words that aren't small words,
+# every one after the first capitalized. A heading that holds a name
+# ("## Why Foster + Partners") still trips it; clear that warning by reason.
+def _title_case_heading(line, m):
+    words = [w for w in re.findall(r"[A-Za-z][\w'-]*", m.group(1)) if w.lower() not in _SMALL_WORDS]
+    return len(words) >= 3 and all(w[0].isupper() for w in words[1:])
+
+
+def _label_repeats_item(line, m):
+    """H28: a bold list label whose word comes back in the item's own text
+    ("- **Performance:** Performance has been enhanced"), so the label tells
+    the reader nothing the sentence doesn't."""
+    stem = lambda w: re.sub(r"(?:es|s|ed|ing)$", "", w.lower())
+    label = {stem(w) for w in re.findall(r"[A-Za-z]{4,}", m.group(1))}
+    body = {stem(w) for w in re.findall(r"[A-Za-z]{4,}", m.group(2))}
+    return bool(label & body)
+
+
+HARD += [
+    # §1. "This doesn't mean X. It means Y." 0 Brown hits.
+    rule("H01", "humanizer", "contrast split across two sentences",
+         r"\b(?:does|do|did)(?:n't|\s+not)\s+mean\b[^.!?]{1,120}[.!?]\s+(?:it|this|that|they)\s+(?:means?|meant)\b",
+         "say what it means in one sentence; keep the contrast only when someone holds the first view"),
+    # §1, promoted from the candidates in 1.11 and widened from three words
+    # to a whole clause. 8 Brown hits, mostly in fiction dialogue.
+    rule("U10", "humanizer", "'Isn't X. It's Y.'",
+         r"\b(?:this|that|it)\s+(?:isn't|is\s+not|wasn't|was\s+not)\s+[^.!?]{1,80}[.!?]\s+(?:it's|it\s+is|it\s+was|this\s+is|that's)\b",
+         "say what it is in one sentence; keep the contrast only when someone holds the first view"),
+    # §1. A clipped negative tail: "The options come from the item, no
+    # guessing." 0 Brown hits.
+    rule("H02", "humanizer", "clipped negative tail",
+         r",\s+no\s+(?:[a-z]+ing|guesswork|fluff|hassle|drama|jargon|surprises|filler|nonsense|excuses|exceptions|strings\s+attached)\s*[.!]",
+         "say what the reader gets: 'without forcing anyone to guess'"),
+    # §2. Stock closers that name what the sentence before showed. 0 Brown
+    # hits. "This matters" blocks under U01, "Let that sink in" under S12.
+    rule("H03", "humanizer", "stock closer",
+         r"\b(?:that|this)\s+(?:distinction|difference|detail|nuance)\s+matters\b|\bread\s+that\s+again\b"
+         r"|\b(?:that|this)(?:'s|\s+is)\s+the\s+real\s+(?:win|story|lesson|unlock|takeaway|test)\b|\bthe\s+message\s+was\s+clear\b"
+         r"|\b(?:this|it|which)\s+(?:shows|showed|highlights|underscores|proves|demonstrates)\s+the\s+importance\s+of\b"
+         r"|\bit\s+was\s+a\s+lesson\s+in\b",
+         "cut the line if it repeats what the reader just saw; keep it only if it adds a fact or a consequence"),
+    # §2. "every. single. day." 0 Brown hits once abbreviations are out.
+    rule("H04", "humanizer", "dotted emphasis",
+         r"(?<![\w.])(?-i:[a-z]{3,})\.\s+(?-i:[a-z]{3,})\.\s+(?-i:[a-z]{3,})\.",
+         "write the sentence; the words carry the emphasis"),
+    # §2. A row of fragments: "No aesthetic prior. No nostalgia." 1 Brown hit
+    # ("No poetry. No novels.", in fiction). "No one..." is a sentence.
+    rule("H05", "humanizer", "row of 'No' fragments",
+         r"(?-i:No)\s+(?!one\b)(?:[\w'-]+\s+){0,4}?[\w'-]+[.!]\s+(?-i:No)\s+(?!one\b)(?:[\w'-]+\s+){0,4}?[\w'-]+[.!]",
+         "merge them into one sentence that makes a specific claim", pos="sentence"),
+    # §3. Sayings that dress a plain point as a hidden truth. 0 Brown hits.
+    # "At its core" blocks under S12.
+    rule("H06", "humanizer", "saying that sounds deep",
+         r"\bthe\s+real\s+question\s+is\b|\bwhat\s+(?:really|truly)\s+matters\b|\bthe\s+heart\s+of\s+the\s+matter\b"
+         r"|\bthe\s+deeper\s+(?:issue|question|truth|problem)\s+(?:is|here)\b"
+         r"|\bis\s+the\s+(?:language|currency|grammar|oxygen|lifeblood)\s+of\b|\bbecomes?\s+a\s+trap\b",
+         "replace the saying with the specific claim"),
+    # §4. A staged run-up before the point. 0 Brown hits. "Here's the
+    # thing" and "Here's what" block under U01, "Let's dive" under S03.
+    rule("H07", "humanizer", "staged run-up",
+         r"\bwithout\s+further\s+ado\b|\bhere's\s+the\s+deal\b|\bnow\s+let's\s+(?:look|turn|talk|dive|explore|break)\b"
+         r"|\blet's\s+be\s+(?:honest|real)\b|\breal\s+talk\b|\bhonestly\?",
+         "make the point; the run-up adds nothing"),
+    # §5. An objection or option nobody raised. 2 Brown hits ("I'm not
+    # saying", "I am not suggesting"); the forms human writers use more
+    # often warn under H17.
+    rule("H08", "humanizer", "arguing with no one",
+         r"\bI(?:'m|\s+am)\s+not\s+(?:saying|arguing|suggesting)\b|\bdon't\s+get\s+me\s+wrong\b|\ba\s+tempting\s+approach\b|\bone\s+might\s+be\s+tempted\b"
+         r"|\b(?:this|it)\s+(?:isn't|is\s+not)\s+(?:mainly|primarily|only|so\s+much)\s+about\b",
+         "cut the defense; if it holds a real claim, state the claim"),
+    # §13. An ordinary fact dressed as pivotal or lasting. 3 Brown hits
+    # ("played a key role", "plays a crucial role", "underscore the
+    # importance"). "Testament to" blocks under S03.
+    rule("H09", "humanizer", "inflated significance",
+         r"\bmark(?:s|ed|ing)?\s+a\s+(?:pivotal|crucial|significant|key|major|defining)\s+(?:moment|milestone|turning\s+point|shift|chapter)\b"
+         r"|\b(?:stands?|stood|serves?|served)\s+as\s+a\s+testament\b"
+         r"|\bplay(?:s|ed|ing)?\s+an?\s+(?:pivotal|crucial|key|vital|instrumental|integral)\s+role\b"
+         r"|\bindelible\s+mark\b|\b(?:enduring|lasting)\s+legacy\b|\b(?:ever-)?evolving\s+landscape\b"
+         r"|\bdespite\s+(?:these|its|their|such)\s+challenges\b|\bcontinues?\s+to\s+thrive\b"
+         r"|\bthe\s+future\s+(?:looks|is\s+looking)\s+bright\b|\bexciting\s+times\s+(?:lie\s+)?ahead\b"
+         r"|\breflect(?:s|ing)?\s+a\s+broader\b|\bunderscor\w+\s+(?:its|the|their)\s+(?:importance|significance)\b",
+         "keep the fact and drop the significance; end on the last concrete fact"),
+    # §16. Ad copy for places and products. 5 Brown hits, in travel pieces
+    # and fiction. The softer forms warn under H22.
+    rule("H10", "humanizer", "sales language",
+         r"\bnestled\b|\bbreathtaking\b|\bmust-(?:visit|see|try|have)\b|\bdiverse\s+array\b",
+         "say what the thing is and where it is"),
+    # §17. An unnamed authority standing in for what was said. 7 Brown hits,
+    # all in news copy. "Studies show" warns under H23.
+    rule("H11", "humanizer", "unnamed authority",
+         r"\bexperts?\s+(?:say|says|believe|agree|argue|suggest|warn|note|predict)\b|\b(?:many|some|several|most)\s+experts\b"
+         r"|\bobservers\s+have\s+(?:noted|cited|said|pointed)\b|\bindustry\s+reports?\s+(?:show|suggest|indicate)\b"
+         r"|\b(?:maintains?|has|have|with)\s+an\s+active\s+social\s+media\s+presence\b",
+         "name the source the user gave and what it said, or cut the claim"),
+    # §22. A chatbot's wrapper left in the text. 0 Brown hits. "I hope this
+    # helps" and "Let me know if you'd like" block under S10.
+    rule("H12", "humanizer", "chatbot residue",
+         r"\bgreat\s+question\b|\byou're\s+absolutely\s+right\b|\bof\s+course!|\bwould\s+you\s+like\s+me\s+to\b"
+         r"|\b(?:want|shall)\s+me\s+to\b[^.!?]*\?|\bshould\s+I\s+(?:continue|go\s+on|expand)\b"
+         r"|\bhere\s+is\s+(?:a|an|the|your)\s+(?:overview|summary|draft|breakdown|rewrite|revised)\b"
+         r"|\bI\s+hope\s+(?:you\s+find\s+)?this\s+(?:is\s+)?(?:helpful|useful)\b",
+         "remove the wrapper and keep the content"),
+    # §23. The model's knowledge limit, or a guess to fill it. 0 Brown hits.
+    rule("H13", "humanizer", "knowledge-limit disclaimer",
+         r"\bas\s+of\s+my\s+(?:last|latest)\b|\bmy\s+(?:training|knowledge)\s+(?:data|cutoff|cut-off)\b"
+         r"|\bbased\s+on\s+(?:the\s+)?available\s+information\b|\bnot\s+(?:widely|publicly|extensively|readily)\s+(?:documented|available|disclosed)\b"
+         r"|\bwhile\s+specific\s+details\b|\bmaintains?\s+a\s+low\s+profile\b|\bkeeps?\s+(?:his|her|their)\s+personal\s+(?:life|details)\s+private\b",
+         "say what the source doesn't show, or cut the sentence; never fill the gap with a guess"),
+]
+
+WARN += [
+    # §3, the forms human writers use now and then. 3 Brown hits.
+    rule("H15", "humanizer", "'Fundamentally,' and kin",
+         r"\bfundamentally,|\bin\s+reality,|\bat\s+its\s+heart\b",
+         "say the specific claim"),
+    # §4, the forms a facilitator says out loud ("Let's explore three
+    # ideas"). 1 Brown hit ("Look," opening a sentence).
+    rule("H16", "humanizer", "run-up a speaker might use",
+         r"\blet's\s+(?:explore|unpack|break\s+(?:this|it|that)\s+down|take\s+a\s+(?:closer\s+)?look)\b"
+         r"|\bthe\s+thing\s+is,|\bheads\s+up[:,]|\bquick\s+note:|(?:^|(?<=[.!?]\s))look,\s",
+         "fine in a workshop instruction; anywhere else, make the point"),
+    # §5, the forms that head off a real misreading in human argument. 5
+    # Brown hits ("This is not to say" three times, "Some would say").
+    rule("H17", "humanizer", "objection nobody raised",
+         r"\bthis\s+(?:is\s+not|isn't)\s+to\s+say\b|\bto\s+be\s+clear,|\bsome\s+(?:might|may|would)\s+(?:say|argue)\b"
+         r"|\byou\s+might\s+think\b|\bone\s+could\s+argue\b|\bit's\s+tempting\s+to\b"
+         r"|\bit\s+would\s+be\s+easy\s+to\s+(?:just\s+)?(?:assume|think|dismiss|conclude|say|blame|see)\b",
+         "keep it only when the reader holds that view and the piece answers it; otherwise cut it"),
+    # §9. Qualifiers stacked on one claim. 9 Brown hits, so it warns; a
+    # single hedge where the doubt is real passes. "Could potentially" with
+    # the writer or the product as subject blocks under P08.
+    rule("H18", "humanizer", "stacked qualifiers",
+         r"\b(?:could|might|may|would)\s+(?:potentially|possibly|arguably|conceivably)\b|\bpotentially\s+(?:could|might|may)\b",
+         "keep one qualifier, and only where the doubt is real"),
+    # §10. A compound modifier that keeps its hyphen after the noun. 0 Brown
+    # hits.
+    rule("H19", "humanizer", "hyphenated pair after the noun",
+         r"\b(?:is|are|was|were|be|been|seems?|remains?)\s+(?:very\s+|more\s+|less\s+)?"
+         r"(?:high|low|well|long|short|real|full|part|client|customer|user|mission|time|cost|detail|results)-"
+         r"(?:quality|known|documented|term|time|facing|driven|tested|established|regarded|designed|maintained|organized|funded|critical|oriented|sensitive|effective|focused)\s*[.,;!?]",
+         "drop the hyphen after the noun: 'the report is high quality'; keep it before one: 'a high-quality report'"),
+    # §11. A sentence with its subject dropped: "No configuration file
+    # needed." 1 Brown hit ("No adjustment needed.").
+    rule("H20", "humanizer", "missing subject",
+         r"(?-i:No)\s+(?:[\w-]+\s+){0,2}?(?:needed|required|necessary)[.!]",
+         "name who does what: 'You don't need a configuration file'", pos="sentence"),
+    # §13, the forms human writers also use. 4 Brown hits.
+    rule("H21", "humanizer", "inflated significance, softer form",
+         r"\bset(?:s|ting)?\s+the\s+stage\s+for\b|\ba\s+step\s+in\s+the\s+right\s+direction\b"
+         r"|\bplay(?:s|ed|ing)?\s+an?\s+(?:critical|important|significant|major)\s+role\b",
+         "say what it did, with the number or the result"),
+    # §16, the forms human writers also use. 27 Brown hits.
+    rule("H22", "humanizer", "sales language, softer form",
+         r"\bin\s+the\s+heart\s+of\b|\bstunning\b|\brenowned\b|\brich\s+(?:cultural\s+)?(?:heritage|history|tradition|culture)\b"
+         r"|\bnatural\s+beauty\b|\bcommitment\s+to\b|\bexemplif(?:y|ies|ied)\b",
+         "say what the thing is; show the quality with a fact the user gave"),
+    # §17. 4 Brown hits.
+    rule("H23", "humanizer", "'studies show' with no study named",
+         r"\b(?:studies|research)\s+(?:shows?|has\s+shown|have\s+shown|suggests?)\b",
+         "name the study the user gave and what it found, or cut the claim"),
+    # §18. A longer verb where "is" or "has" would do. 46 Brown hits; a
+    # real role passes ("served as mayor").
+    rule("H24", "humanizer", "'serves as' or 'boasts' for 'is' or 'has'",
+         r"\b(?:serves?|served|serving|stands?|stood|functions?|operates?)\s+as\s+(?:a|an|the)\b"
+         r"|\bboast(?:s|ed|ing)?\s+(?:a|an|the|over|more|nearly|some|\d)",
+         "use 'is' or 'has'; keep it for a real role or office"),
+    # §14. Two things said to be connected without saying how. 19 Brown hits;
+    # "associated with" is the precise term in medicine and statistics.
+    rule("H25", "humanizer", "vague association",
+         r"\b(?:is|was|are|were|has\s+been|had\s+been)\s+(?:closely\s+)?associated\s+with\b|\bin\s+connection\s+with\s+the\b",
+         "name the relationship the user gave (founded, led, funded), or keep the vague word if they gave none"),
+    # §25. Text about the document instead of its subject. 0 Brown hits.
+    rule("H26", "humanizer", "writing about the document",
+         r"\bthis\s+(?:article|post|piece|document|guide|essay|report)\s+(?:will\s+)?(?:explores?|examines?|outlines?|covers?|discuss(?:es)?|walks?\s+(?:you\s+)?through|dives?\s+into|breaks?\s+down|aims?\s+to)\b"
+         r"|\bflagged\s+rather\s+than\s+guessed\b|\bwas\s+added\s+to\s+replace\b|\bthe\s+(?:table|chart|list)\s+below\s+(?:compares|shows|lists|summarizes)\b",
+         "write about the subject; state a convention only when the reader can't see it"),
+    # §20. A heading with an emoji or arrow, or in title case. The user's own
+    # template or guide wins: turn it off with --skip H27.
+    rule("H27", "humanizer", "decoration in a heading or list",
+         r"^\s*#{1,6}\s+.*?" + _ARROW_EMOJI,
+         "remove the emoji or arrow; name what the section holds"),
+    # An emoji or arrow as a list mark, off LinkedIn, where U17 covers it.
+    rule("H27", "humanizer", "decoration in a heading or list",
+         r"^\s*" + _ARROW_EMOJI + r"\s+\S+(?:\s+\S+){0,3}",
+         "use a plain list mark, or write the points as sentences", surfaces=NOT_RESUME - LI),
+    rule("H27", "humanizer", "decoration in a heading or list",
+         r"^\s*#{1,6}\s+(.+)", "sentence case, unless the user's template or guide sets title case",
+         ci=False, keep=_title_case_heading),
+    # §19. A bold label that repeats its item, and bold scattered through a
+    # paragraph.
+    rule("H28", "humanizer", "bold as decoration",
+         r"^\s*(?:[-*•+]|\d+[.)]|" + _ARROW_EMOJI + r")\s+\*\*([^*]{2,40}?)(?::\*\*|\*\*:)\s+(.+)",
+         "drop the label, or turn the list into prose when the labels say nothing the items don't",
+         keep=_label_repeats_item),
+    rule("H28", "humanizer", "bold as decoration",
+         r"\*\*[^*\n]+\*\*(?:[^*]|\*(?!\*))*?\*\*[^*\n]+\*\*(?:[^*]|\*(?!\*))*?\*\*[^*\n]+\*\*",
+         "three bold spans in one paragraph; keep bold for the one thing a scanning reader must not miss"),
+]
+
+# §12. Words models use far more than people do, counted only in groups. One
+# of them is a person's choice; three different ones within 500 words is the
+# pattern. In the Brown corpus, no 350-word stretch held three, and 1 in 1,000
+# stretches of 700 words did. Each word that warns on its own still does
+# (U03, U06, U08, U09, U15). Literal words in this skill's own fields
+# ("landscape", "navigate") stay out of the count.
+H14_WINDOW = 500
+H14_MIN = 3
+_AI_WORDS = re.compile(
+    r"\b(?:additionally|align(?:s|ed|ing)?\s+with|bolster(?:s|ed|ing)?|crucial(?:ly)?|enduring|"
+    r"enhanc(?:e|es|ed|ing|ement)|garner(?:s|ed|ing)?|highlight(?:s|ed|ing)?\s+(?:the|how|that|its|their|a|an|what|why)|"
+    r"interplay|intricac(?:y|ies)|intricate(?:ly)?|key\s+(?:role|factor|takeaway|insight|driver|component|element)s?|"
+    r"meticulous(?:ly)?|pivotal|quietly|showcas(?:e|es|ed|ing)|tapestry|testament|underscor(?:e|es|ed|ing)|"
+    r"valuable|vibran(?:t|tly|cy)|realm|unprecedented|innovative|ground-?breaking|nuanced)\b", re.IGNORECASE)
+
+
+def ai_word_cluster(blocks, keep=()):
+    """H14: the first stretch of 500 words that holds three different words
+    from the list. Returns (line, words) or None. Quotes, names and the
+    user's own terms don't count."""
+    hits, base = [], 0
+    for b in blocks:
+        if b["kind"] in ("quote", "rule"):
+            base += len(b["text"].split())
+            continue
+        spans = _keep_spans(b["raw"], keep) if keep else ()
+        for m in _AI_WORDS.finditer(b["line"]):
+            if is_name(b["raw"], m) or any(a <= m.start() < z for a, z in spans):
+                continue
+            stem = re.sub(r"(?:s|es|ed|ing|ly|ment|cy|t)$", "", m.group(0).lower().split()[0])[:6]
+            hits.append((base + len(b["line"][:m.start()].split()), _line_at(b, m.start()), stem, m.group(0)))
+        base += len(b["text"].split())
+    for i, (pos, ln, _stem, _w) in enumerate(hits):
+        seen = {}
+        for p2, ln2, stem2, w2 in hits[i:]:
+            if p2 - pos >= H14_WINDOW:
+                break
+            seen.setdefault(stem2, (ln2, w2))
+            if len(seen) >= H14_MIN:
+                return ln2, [w for _l, w in seen.values()]
+    return None
+
+
+# §7. Three sentences in a row, in one paragraph, that open on the same word
+# ("She noted... She noted... She filed..."). Human writers do it on purpose
+# often enough (27% of Brown pieces have one run, nine in ten stay at or under
+# 0.5 runs per 1,000 words) that it warns once per draft above 1.0 per 1,000
+# words, and at every run in letters and blurbs, where "I led. I built. I ran."
+# reads as a list of claims.
+H29_RATE = 1.0
+H29_PER_HIT = LB
+
+
+def repeated_openings(blocks):
+    """H29: (line, the opening word) for each run of three sentences in a row,
+    in one paragraph, that start with the same word. "The", "A" and "An"
+    don't count."""
+    out = []
+    for b in blocks:
+        if b["kind"] != "text":
+            continue
+        ss = split_sentences(mask_quotes(b["raw"]))
+        firsts = []
+        for s in ss:
+            m = re.match(r"[\W_]*([A-Za-z']+)", s)
+            firsts.append(m.group(1).lower() if m else "")
+        run = 1
+        for a, c in zip(firsts, firsts[1:]):
+            run = run + 1 if a and a == c and a not in ("the", "a", "an") else 1
+            if run == 3:
+                out.append((_line_at(b, 0), a))
+    return out
+
 
 # ---------------------------------------------------------------- RATE ----
 # Limits for the sentence shapes added in 1.5, set the same way as the
@@ -1506,6 +1800,27 @@ def document_checks(text, surface="general", skip=frozenset(), blocks=None, keep
         if len(one) / len(paragraphs) > 0.5:
             warn.append((0, "V04 staccato layout", f"{len(one)} of {len(paragraphs)} paragraphs are one sentence",
                          "join one-line paragraphs into paragraphs that finish a thought"))
+    # Humanizer patterns, 1.11: a cluster of AI words (H14), sentences that
+    # open on the same word (H29) and a divider between every section (H27).
+    cluster = ai_word_cluster(blocks, keep) if "H14" not in skip else None
+    if cluster:
+        hard.append((cluster[0], "H14 cluster of AI words", ", ".join(f"\"{w}\"" for w in cluster[1]),
+                     f"{H14_MIN} different ones within {H14_WINDOW} words; use the plain word, or show the thing "
+                     "the word claims"))
+    runs = repeated_openings(blocks) if "H29" not in skip and surface != "resume" else []
+    note29 = "merge the sentences or change the subject; keep the repeat only where the rhythm is the point"
+    if surface in H29_PER_HIT:
+        for ln, w in runs:
+            warn.append((ln, "H29 same opening word three times", f"three sentences in a row open on \"{w}\"", note29))
+    elif len(runs) >= 2 and words and 1000.0 * len(runs) / words > H29_RATE:
+        shown = ", ".join(f"\"{w}\" L{ln}" for ln, w in runs[:5]) + (", ..." if len(runs) > 5 else "")
+        warn.append((0, "H29 same opening word three times (rate)",
+                     f"{len(runs)} runs in {words} words, {1000.0 * len(runs) / words:.1f} per 1,000, where 9 in 10 "
+                     f"pieces of edited human writing stay at or under 0.5: {shown}", note29))
+    dividers = [b for b in blocks if b["kind"] == "rule"]
+    if len(dividers) >= 3 and "H27" not in skip and surface != "resume":
+        warn.append((_line_at(dividers[0], 0), "H27 decoration in a heading or list",
+                     f"{len(dividers)} divider lines", "let the headings separate the sections; drop the rules"))
     return hard, warn
 
 
@@ -1629,7 +1944,7 @@ def read_text(path):
 
 def rule_ids():
     """Every ID the check can report, for --skip."""
-    return {r["id"] for r in HARD + WARN + RATE} | {"S04", "V02", "V03", "V04", "V06", "V08", "V09"}
+    return {r["id"] for r in HARD + WARN + RATE} | {"S04", "V02", "V03", "V04", "V06", "V08", "V09", "H14", "H29"}
 
 
 def report_files(paths, surface, by_rule=False, skip=frozenset(), keep=(), sample=None):
@@ -1749,6 +2064,10 @@ def main(argv=None):
         print(f"WARN\tV04\tjudgment\tstaccato layout\tletter,blurb,general\tdraft")
         print(f"WARN\tV08\tjudgment\tsentence repeated word for word\tall\tdraft")
         print(f"WARN\tV09\tjudgment\tsentences long and flat (the sample's average with --sample)\tletter\tdraft")
+        print(f"HARD\tH14\thumanizer\tcluster of AI words, {H14_MIN} different ones within {H14_WINDOW} words\tall\tdraft")
+        print(f"RATE\tH29\thumanizer\tsame opening word three times\tletter,linkedin,blurb,general\tdraft"
+              f"\tabove {H29_RATE:g} per 1,000 words, every hit on letter,blurb")
+        print(f"WARN\tH27\thumanizer\tthree or more divider lines\tletter,linkedin,blurb,general\tdraft")
         return 0
     skip = frozenset(s.strip().upper() for s in args.skip.split(",") if s.strip())
     unknown = sorted(skip - rule_ids())

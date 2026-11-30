@@ -23,6 +23,7 @@ A persona card is a first-person story from one specific person, grounded in a r
 - Generic sensory language: "Imagine a beautiful natural space" is warmth in costume.
 - Stacked metaphors, or an image the reader stops to admire.
 - Adjectives in place of a world.
+- Brochure words: "nestled", "in the heart of", "breathtaking", "rich heritage". Name the place and what's there, from what the user gave.
 - Taglines and brand purposes produced on speculation. The brand owner writes those with intent, so offer the narrative and let them write the line.
 
 ## Script check

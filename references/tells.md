@@ -2,6 +2,8 @@
 
 This file holds the tells the edit pass looks for, the cousins that stand in for them, and what's allowed. The rule-by-rule check is in `full-check.md`, and `scripts/check_voice.py` runs the same rules. When a rule changes, update this file, `full-check.md` and the script together, and log it in `CHANGELOG.md`.
 
+A tell counts by how rarely a careful writer would make it on purpose. A rule that blocks names a pattern human writers almost never use. A warning names a habit good writers also have, and several warnings in one passage are a stronger sign than any one of them. The patterns added in 1.11 come from Humanizer, an open-source skill built on Wikipedia's guide to signs of AI writing, and each was measured on about a million words of edited human writing from 1961 to decide which side of that line it sits on.
+
 ## Structural tells (the edit pass catches these)
 
 Four root causes sit behind every row: the **likely word** (the model picks the common option), **pleasing raters** (tuning rewarded writing that looks clear, complete and polished), **caution** (training against overclaiming) and **drift** (in long pieces the model copies its own recent text).
@@ -10,7 +12,7 @@ Four root causes sit behind every row: the **likely word** (the model picks the 
 |---|---|---|
 | Stock phrases and safe adjectives | Likely word | Replace with the fact: a name, number or what happened. Generic words fill gaps where facts are missing. |
 | Facts the user didn't give: a scene, a true fact from memory, a plan the user didn't make, a reason or process that makes the argument work, an explanation of a term, a result or a view made bigger than the user said | Pleasing raters: specific detail reads as quality, so the model supplies it | Draft from the list of the user's facts in SKILL.md, Step 1. What isn't on it stays out of the piece and the notes; a bracket marks only a fact the piece can't stand without. |
-| "Not just X, but Y" in every form, and "It's not about X, it's about Y" | Pleasing raters: it sounds sharp for little effort | Say Y. If X is a real view, name who holds it. "Rather than" and "instead of" state a contrast and stay. |
+| "Not just X, but Y" in every form, and "It's not about X, it's about Y", including the contrast split across two sentences ("This doesn't mean X. It means Y.", "This isn't X. It's Y.") and the clipped tail ("The options come from the item, no guessing.") | Pleasing raters: it sounds sharp for little effort | Say Y. If X is a real view, name who holds it. "Rather than" and "instead of" stay when the option they turn down is one the reader would weigh ("the city chose to fix the drainage rather than regrade the field"). They go when the option is made up to make the point look bigger ("we build relationships rather than transactions"). |
 | Em dashes, colon reveals, one-line paragraphs | Likely word: punchy web style is everywhere | Use a period, comma, colon or semicolon, whichever the structure needs. A colon belongs before a list or an explanation. A short reveal after a colon is allowed once per piece at most, and only where it lands. Join one-line paragraphs into paragraphs that finish a thought. A LinkedIn post is the exception: its paragraphs run one or two full sentences, the layout LinkedIn's data favors (`formats/linkedin.md`). |
 | The sentence shapes that invite an em dash: apposition, a statement followed by a list, a claim followed by its synthesis | Likely word | Apposition becomes two sentences. A statement and its list take a colon or two sentences. A claim and its synthesis take a period. |
 | Lists of three, mirror-image sentences | Pleasing raters: they read as polished | A three-item list inside a sentence is fine when each item is specific and does work. Three-part parallels standing in for the logic between paragraphs aren't. Break a mirrored pair by changing the second sentence's shape. |
@@ -52,13 +54,32 @@ Four root causes sit behind every row: the **likely word** (the model picks the 
 | Borrowed frameworks used as your own ("organizational antibodies", "jobs to be done") | Likely word | Find the original version, or attribute it. |
 | Internal method names and in-house jargon on anything a reader sees | The writer's shorthand leaking | Describe what the method does in plain words. Recognizable client and brand names stay. |
 | Compression tells: first-person verbs turned into participles, periods turned into colons and fragments, place names cut first | Likely word, under a length limit | Cut from lists and proof points, never from voice. |
+| A stock closer that names what the reader just saw ("That distinction matters.", "Read that again.", "This shows the importance of..."), dotted emphasis ("every. single. day."), and a row of fragments ("No prior. No nostalgia.") | Pleasing raters: it asks the reader to pause instead of adding anything | Cut the line if it repeats the one before. Keep it only if it adds a fact or a consequence. Merge a row of fragments into one sentence with a specific claim. |
+| A saying that sounds deep ("The real question is...", "Trust is the currency of...", "X becomes a trap") | Pleasing raters: it reads as insight | Replace the saying with the specific claim it stands for. |
+| A staged run-up before the point ("Here's the deal", "Let's be honest", "Honestly?", "Without further ado") | Pleasing raters: it stages a moment instead of making one | Make the point. In a workshop, "Let's explore" is an instruction and stays. |
+| Arguing with no one: an objection or an option nobody raised ("I'm not saying...", "Don't get me wrong", "A tempting approach would be...", "This isn't mainly about...") | Caution, and leftovers from an earlier draft | Cut the defense, and state any real claim inside it. Keep an objection the reader holds when the piece answers it. |
+| Stacked qualifiers ("could potentially", "might possibly") | Caution | Keep one qualifier, and only where the doubt is real. |
+| Inflated significance: an ordinary fact said to mark a moment, prove a legacy or promise a future ("marking a pivotal moment", "plays a crucial role", "Despite these challenges, it continues to thrive", "The future looks bright") | Pleasing raters | Keep the fact and drop the significance. End on the last concrete fact, or on a plan the user stated. |
+| Sales language ("nestled", "in the heart of", "breathtaking", "rich heritage") | Likely word: travel and real estate copy is everywhere | Say what the thing is and where. |
+| Unnamed authority ("experts say", "studies show", "an active social media presence") | Pleasing raters: a name stands in for what was said | Name the source the user gave and what it said, or cut the claim. |
+| "Serves as", "stands as", "functions as" and "boasts" where "is" or "has" would do | Likely word | Use is, are and has. A real role or office passes ("served as mayor"). |
+| Vague association ("associated with", "in connection with") | Caution | Name the relationship the user gave: founded, led, funded. If they gave none, keep the vague word instead of inventing one. |
+| Clusters of AI words ("crucial", "pivotal", "showcase", "vibrant", "underscore", "quietly", "garner") | Likely word | One is a writer's choice. Three different ones within 500 words is the pattern, and the check blocks it (H14). Use the plain word, or show the thing the word claims. |
+| Three sentences in a row that open on the same word ("She noted... She noted... She filed..."; in a letter, "I led... I built... I ran...") | Likely word: repetition handled by rule instead of by ear | Merge the sentences or change the subject. Keep the repeat where the rhythm is the point. |
+| Paragraph-scale triads: three parallel examples followed by a lesson | Pleasing raters | Develop the strongest example, or merge the three into one sentence. |
+| A compound modifier that keeps its hyphen after the noun ("the plan is long-term"), and a sentence with its subject dropped ("No configuration file needed.") | Likely word | "A long-term plan", but "the plan is long term". Name who does what: "You don't need a configuration file." |
+| Decoration: bold labels that repeat their item, bold scattered through a paragraph, emoji or arrows in headings and lists, headings in title case, a divider between every section, a heading restated as the first sentence under it | Pleasing raters: formatting applied to every item | Write headings in sentence case that name what the section holds, use plain list marks, and save bold for the one thing a scanning reader must not miss. A user's template or guide wins. |
+| Chatbot residue ("Great question!", "Would you like me to...?") and knowledge-limit disclaimers ("based on available information", "not publicly documented", a guess that fills the gap) | Leftovers from the chat | Remove the wrapper and keep the content. Say what the source doesn't show, and never fill the gap with a guess. |
+| Writing about the document instead of its subject ("This article explores...", "The table below shows...", "was added to replace...") | Leftovers from the draft | Write about the subject. State a convention only when the reader can't see it, and state it once. |
+| Re-explaining what the reader knows: a reply that restates the problem and rebuilds the diagnosis before it reaches the decision | Not knowing the reader | Lead with the decision. Keep only the fact the reader lacks and any link they need to act. |
 
 ## Cousins to watch
 
 When a tell comes out, the model reaches for the nearest substitute. These count as the same tell:
 
 - Em dash → a semicolon or colon standing in for a dramatic dash. A semicolon that joins two related clauses is fine.
-- "Not X, but Y" → "Less X, more Y" (U12), "This isn't X. It's Y." (U10), "X? No. Y.", "Forget X. Y."
+- "Not X, but Y" → "Less X, more Y" (U12), "This isn't X. It's Y." (U10), "This doesn't mean X. It means Y." (H01), a clipped tail like ", no guessing" (H02), "X? No. Y.", "Forget X. Y."
+- A summary line → a stock closer ("That distinction matters", H03), or a row of fragments (H05).
 - A list of three → two mirrored clauses.
 - A summary line → a rhetorical question at the end.
 - A hedge word → "arguably" (S13), "in many ways" and "to some extent" (U11).
@@ -67,4 +88,74 @@ When a tell comes out, the model reaches for the nearest substitute. These count
 
 ## Allowed
 
-Quotes, names, numbers and technical terms exactly as given, even when they hold a word a rule blocks: a quote that says "really", a company called Seamless, a "statistically significant" result. "Rather than" and "instead of". "Roughly". Contractions everywhere but a resume, where convention spells them out, and the uncontracted form when the emphasis is deliberate. "Didn't", "don't", "can't", "left" and "gone" about ideas and things. A semicolon joining related clauses, and a colon before a list. A specific three-item list inside a sentence. A short run of sentences that stacks proof points. A shared cultural reference used as a simile. An en dash in a number range, like "2019–2021", and an en dash or hyphen in a date or time range outside a sentence, like a resume's "Mar 2019 – Present" line or "Hours: Mon–Fri". Thanks for a specific meeting or call at the start of a follow-up letter. An ellipsis for a spoken pause: "It's beautiful, sure… but what are we supposed to do with all that?"
+Quotes, names, numbers and technical terms exactly as given, even when they hold a word a rule blocks: a quote that says "really", a company called Seamless, a "statistically significant" result. "Rather than" and "instead of" when the option they turn down is a real one; edited human writing uses them about 280 times per million words. "Not only X, but also Y" when both halves say something; it warns (R02W), since human writers use it about 180 times per million words. One hedge where the doubt is real: "perhaps", "tends to", "may". "Roughly". Curly or straight quotation marks, whichever the destination uses: Word curls them, and neither kind is a tell. "Served as" for a real role or office. Contractions everywhere but a resume, where convention spells them out, and the uncontracted form when the emphasis is deliberate. "Didn't", "don't", "can't", "left" and "gone" about ideas and things. A semicolon joining related clauses, and a colon before a list. A specific three-item list inside a sentence. A short run of sentences that stacks proof points. A shared cultural reference used as a simile. An en dash in a number range, like "2019–2021", and an en dash or hyphen in a date or time range outside a sentence, like a resume's "Mar 2019 – Present" line or "Hours: Mon–Fri". Thanks for a specific meeting or call at the start of a follow-up letter. An ellipsis for a spoken pause: "It's beautiful, sure… but what are we supposed to do with all that?"
+
+## Before and after
+
+Each pair shows one tell and the plain version that replaces it. The examples are instances, not templates: rewrite from the facts in front of you, never toward these words.
+
+**A contrast split across two sentences (H01)**
+> This doesn't mean every client needs a rebrand. It means every client needs a reason to change.
+
+Every client needs a reason to change, and a rebrand is one answer.
+
+**A clipped tail (H02)**
+> The intake form pulls answers from the last session, no retyping.
+
+The intake form pulls answers from the last session, so nobody types them twice.
+
+**A stock closer (H03)**
+> We moved the trailhead 200 feet uphill, and use doubled in a season. That distinction matters.
+
+We moved the trailhead 200 feet uphill, and use doubled in a season.
+
+**A row of fragments (H05)**
+> The new plan had no phases. No committee. No sign-off from the county.
+
+The new plan skipped the phases, the committee and the county's sign-off.
+
+**A saying that sounds deep (H06)**
+> Trust is the currency of public engagement.
+
+Residents came back to the second meeting when the first one changed something on the map.
+
+**Arguing with no one (H08)**
+> I'm not saying surveys don't matter. A tempting approach would be to survey every resident, but the real issue is who shows up.
+
+The people who show up to meetings aren't the people who use the park.
+
+**Inflated significance (H09)**
+> The plaza opened in 2019, marking a pivotal moment for downtown and setting the stage for its revival.
+
+The plaza opened in 2019.
+
+**Sales language (H10, H22)**
+> Nestled in the heart of the valley, the inn boasts breathtaking views and a rich heritage.
+
+The inn sits on the valley floor, below the ridge trail, in a building from 1911.
+
+**Unnamed authority (H11, H23)**
+> Experts agree that walkable neighborhoods raise home values.
+
+Leave it out unless the user named the study and what it found.
+
+**"Serves as" for "is" (H24)**
+> The barn serves as the event space and boasts room for 200 guests.
+
+The barn is the event space, and it seats 200.
+
+**A bold label that repeats its item (H28)**
+> - **Wayfinding:** Wayfinding was improved with new signs.
+> - **Lighting:** Lighting was upgraded along the path.
+
+New signs and brighter path lights went in together.
+
+**A cluster of AI words (H14)**
+> The crucial first step is a meticulous audit that will showcase the vibrant community.
+
+The first step is an audit of who uses the park and when.
+
+**A reply that re-explains (from the reply, not the check)**
+> You're right that the schedule slipped. The survey closed late because the county extended it, which pushed analysis two weeks, which pushed the draft. I checked the calendar, and if we compress review we can still make June.
+
+Agreed, it slipped. We can still make June if review takes one week instead of two. Does that work?

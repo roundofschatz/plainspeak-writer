@@ -30,6 +30,10 @@ Each sentence after the first picks up the sentence before. The test is naming t
 - Close with one clear ask: a call, a meeting or a reply, right after the last point, with no line summing up the letter before it. Give it a length or a date only when the user did: "a call next week" needs the user's week, and "a short call" needs nothing. The invitation is the last sentence. Performed-warmth closers ("Thank you for your consideration", "I look forward to the opportunity to discuss") go.
 - Sign with the name the user gave for the sender, or end on `[your name]` when they gave none. A name you know only from their account or from memory doesn't count, since they may be writing for someone else.
 
+## Replies and follow-ups
+
+A reply has a reader who already knows the background. Lead with the decision or the answer, then give only the fact they lack and any link they need to act. Don't restate what they wrote or agreed to, and don't walk through the diagnosis or the proof that a plan will work; those belong in the document that follows, if anyone asks for it.
+
 ## Length
 
 A cover letter runs 250 to 450 words, and one under 250 fails. When the user's facts run out, reach the length with labeled slots for the writer's own proof, like `[a second result: what you did and what changed]`, never with sentences the user's facts don't support. Cold outreach runs 100 to 150, because the reader didn't ask for it.

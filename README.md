@@ -1,6 +1,6 @@
 # Plainspeak Writer
 
-Plainspeak Writer is a Claude skill for writing that reads like a sharp person wrote it. It drafts and edits specific outputs, catches the habits that make text sound machine-made, and checks every draft against more than 90 rules before you see it.
+Plainspeak Writer is a Claude skill for writing that reads like a sharp person wrote it. It drafts and edits specific outputs, catches the habits that make text sound machine-made, and checks every draft against more than 120 rules before you see it.
 
 It handles these outputs:
 
@@ -99,6 +99,8 @@ Set the surface to match the piece: `letter` for letters and outreach, `blurb` f
 
 The check skips words inside quotation marks and block quotes, and capitalized names in the middle of a sentence, so a source's words and a company's name inside a sentence don't count against your draft. Habits good writers share, like lists of three and the word "just", warn only when a draft uses them more than nine in ten pieces of edited human writing do. When your own samples or style guide use something a rule blocks, like em dashes, turn that rule off with `--skip R01`. Pass your own names and technical terms with `--keep "Seamless,statistically significant"`, and the check skips them anywhere, even where a name opens a sentence. For a letter, pass a sample of your own writing with `--sample essay.txt`, and the check holds the letter to your own average sentence length, with two words to spare.
 
+A rule blocks only when human writers almost never use the pattern. The rules added in 1.11 were each run over the Brown corpus, about a million words of edited American English from 1961, written before any AI, and the ones human writers use now and then warn instead of blocking. A cluster rule (H14) counts words like "crucial", "pivotal" and "showcase" only in groups: one is a writer's choice, and three different ones within 500 words is the pattern.
+
 A clean check means the draft has none of the surface patterns. Whether it's good writing is still the edit pass's call.
 
 ## Contributing
@@ -118,6 +120,10 @@ To add a format, create `references/formats/<name>.md` with what the reader need
 ## Author
 
 Ryan Schatzman · [LinkedIn](https://www.linkedin.com/in/ryanschatzman)
+
+## Credits
+
+The H rules and the tells added in 1.11 are adapted from [Humanizer](https://github.com/blader/humanizer), copyright (c) 2025 Siqi Chen and released under the MIT License, which builds on Wikipedia's [Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing), maintained by WikiProject AI Cleanup. The wording, examples and thresholds here are this skill's own.
 
 ## License
 
