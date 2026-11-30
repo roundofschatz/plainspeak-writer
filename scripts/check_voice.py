@@ -93,7 +93,7 @@ import argparse
 import re
 import sys
 
-__version__ = "1.11.0"  # matches the skill's version in CHANGELOG.md
+__version__ = "1.11.1"  # matches the skill's version in CHANGELOG.md
 
 SURFACES = ("letter", "resume", "linkedin", "blurb", "general")
 ALL = frozenset(SURFACES)
@@ -950,22 +950,20 @@ WARN += [
 # Brown hits, S03 4, R02 37); it warns when they sometimes do. Humanizer's
 # section numbers are given so each rule can be traced to its source.
 
-# A heading in title case (H27): three or more words that aren't small words,
-# every one after the first capitalized. A heading that holds a name
-# ("## Why Foster + Partners") still trips it; clear that warning by reason.
-def _title_case_heading(line, m):
-    words = [w for w in re.findall(r"[A-Za-z][\w'-]*", m.group(1)) if w.lower() not in _SMALL_WORDS]
-    return len(words) >= 3 and all(w[0].isupper() for w in words[1:])
-
-
 def _label_repeats_item(line, m):
-    """H28: a bold list label whose word comes back in the item's own text
+    """H28: a bold list label that the item's text opens by repeating
     ("- **Performance:** Performance has been enhanced"), so the label tells
-    the reader nothing the sentence doesn't."""
+    the reader nothing the sentence doesn't. Since 1.11.1 the item has to
+    open on the label's word, after an article or a possessive: a label
+    that shares a word somewhere later ("**First review:** Fix first")
+    passes."""
     stem = lambda w: re.sub(r"(?:es|s|ed|ing)$", "", w.lower())
-    label = {stem(w) for w in re.findall(r"[A-Za-z]{4,}", m.group(1))}
-    body = {stem(w) for w in re.findall(r"[A-Za-z]{4,}", m.group(2))}
-    return bool(label & body)
+    label = {stem(w) for w in re.findall(r"[A-Za-z]{4,}", m.group(1))
+             if w.lower() not in ("your", "their", "this", "that", "these", "those", "with", "from", "about")}
+    first = re.match(r"\s*(?:(?:the|a|an|our|your|their|its|this)\s+)?([A-Za-z]+)(\.[A-Za-z]{2,4}\b)?",
+                     m.group(2), re.IGNORECASE)
+    # A file name is a value, not a restatement ("- **Resume:** resume.txt").
+    return bool(first) and not first.group(2) and stem(first.group(1)) in label
 
 
 HARD += [
@@ -1033,9 +1031,11 @@ HARD += [
          r"|\breflect(?:s|ing)?\s+a\s+broader\b|\bunderscor\w+\s+(?:its|the|their)\s+(?:importance|significance)\b",
          "keep the fact and drop the significance; end on the last concrete fact"),
     # §16. Ad copy for places and products. 5 Brown hits, in travel pieces
-    # and fiction. The softer forms warn under H22.
+    # and fiction. The softer forms warn under H22. "Must-have" came out in
+    # 1.11.1: it's the hiring term ("a must-have requirement"), and it
+    # blocked 34 times in job-seeker-ops' test files.
     rule("H10", "humanizer", "sales language",
-         r"\bnestled\b|\bbreathtaking\b|\bmust-(?:visit|see|try|have)\b|\bdiverse\s+array\b",
+         r"\bnestled\b|\bbreathtaking\b|\bmust-(?:visit|see|try)\b|\bdiverse\s+array\b",
          "say what the thing is and where it is"),
     # §17. An unnamed authority standing in for what was said. 7 Brown hits,
     # all in news copy. "Studies show" warns under H23.
@@ -1126,8 +1126,11 @@ WARN += [
          r"\bthis\s+(?:article|post|piece|document|guide|essay|report)\s+(?:will\s+)?(?:explores?|examines?|outlines?|covers?|discuss(?:es)?|walks?\s+(?:you\s+)?through|dives?\s+into|breaks?\s+down|aims?\s+to)\b"
          r"|\bflagged\s+rather\s+than\s+guessed\b|\bwas\s+added\s+to\s+replace\b|\bthe\s+(?:table|chart|list)\s+below\s+(?:compares|shows|lists|summarizes)\b",
          "write about the subject; state a convention only when the reader can't see it"),
-    # §20. A heading with an emoji or arrow, or in title case. The user's own
-    # template or guide wins: turn it off with --skip H27.
+    # §20. A heading with an emoji or arrow. Title case came out in 1.11.1:
+    # APA and Chicago headline style both use it, so it's a house style, not
+    # a tell, and on job-seeker-ops' test files it warned 62 times, every
+    # one on a heading that held a name, a job title or a date. A user's own
+    # template or guide that uses emoji wins: turn it off with --skip H27.
     rule("H27", "humanizer", "decoration in a heading or list",
          r"^\s*#{1,6}\s+.*?" + _ARROW_EMOJI,
          "remove the emoji or arrow; name what the section holds"),
@@ -1135,9 +1138,6 @@ WARN += [
     rule("H27", "humanizer", "decoration in a heading or list",
          r"^\s*" + _ARROW_EMOJI + r"\s+\S+(?:\s+\S+){0,3}",
          "use a plain list mark, or write the points as sentences", surfaces=NOT_RESUME - LI),
-    rule("H27", "humanizer", "decoration in a heading or list",
-         r"^\s*#{1,6}\s+(.+)", "sentence case, unless the user's template or guide sets title case",
-         ci=False, keep=_title_case_heading),
     # §19. A bold label that repeats its item, and bold scattered through a
     # paragraph.
     rule("H28", "humanizer", "bold as decoration",

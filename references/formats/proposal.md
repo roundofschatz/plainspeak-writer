@@ -22,7 +22,7 @@ Format is strategy. A downtown plan might ship as a coffee-table book, a small p
 - Prove fit with named past work and a number or result from each project, all from the user's material. Two strong cases beat a page of logos. With none in the notes, leave `[past project and its result]`.
 - End with the next step, and a date the user gave or a bracket for one.
 
-Headers and tables are fine here, since proposals get scanned. Use a table for timeline and fees, and keep everything else in prose. Write headers in sentence case that name what the section holds ("How the three options compare"), unless the client's template sets title case. Leave out emoji, arrows and bold labels that repeat their item.
+Headers and tables are fine here, since proposals get scanned. Use a table for timeline and fees, and keep everything else in prose. Write headers that name what the section holds ("How the three options compare"), in the case the client's template uses. Leave out emoji, arrows and bold labels that repeat their item.
 
 ## Length
 

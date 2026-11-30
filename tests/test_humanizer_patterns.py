@@ -75,8 +75,8 @@ WARNS = [
     ("H25", "He was associated with the parks foundation for a decade.",
      "He chaired the parks foundation for a decade."),
     ("H26", "This article explores how parks get funded.", "Parks get funded three ways."),
-    ("H27", "## Strategic Negotiations And Global Partnerships\n\nThe team met twice.\n",
-     "## Strategic negotiations and global partnerships\n\nThe team met twice.\n"),
+    ("H27", "## 🚀 Launch plan\n\nThe team met twice.\n",
+     "## Launch plan\n\nThe team met twice.\n"),
     ("H28", "- **Wayfinding:** Wayfinding was improved with new signs.\n",
      "- **Owner:** Parks Department\n"),
 ]
@@ -128,11 +128,20 @@ class HumanHabitsPass(unittest.TestCase):
     def test_no_one_is_a_sentence(self):
         self.assertNotIn("H05", check("No one came to the first meeting. No one left the second early.\n"))
 
-    def test_the_users_template_can_turn_off_title_case(self):
+    def test_title_case_headings_pass(self):
+        self.assertNotIn("[H27", check("## Scope Of Work And Fees\n\nThe fee is $40,000.\n"))
+
+    def test_the_users_template_can_turn_off_emoji_headings(self):
         with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False, encoding="utf-8") as f:
-            f.write("## Scope Of Work And Fees\n\nThe fee is $40,000.\n")
+            f.write("## 🚀 Launch plan\n\nThe fee is $40,000.\n")
         r = subprocess.run([sys.executable, str(CHECK), "--skip", "H27", f.name], capture_output=True, text=True)
         self.assertNotIn("[H27", r.stdout)
+
+    def test_must_have_is_a_hiring_term(self):
+        self.assertNotIn("H10", check("The posting lists five must-have requirements.\n"))
+
+    def test_a_label_that_shares_a_word_later_passes(self):
+        self.assertNotIn("H28", check("- **First review:** Fix first. I made two changes.\n"))
 
 
 if __name__ == "__main__":

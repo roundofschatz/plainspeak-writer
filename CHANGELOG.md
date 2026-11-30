@@ -2,6 +2,20 @@
 
 Every change to this skill is logged here: what was added, changed or removed, and why. Nothing comes out without a line saying so. Newest first.
 
+## 1.11.1 · Three false alarms from job-search files
+
+Why: before job-seeker-ops took in 1.11.0, its 252 test files (letters, resumes, positioning files, reviews and handback notes) were checked with 1.10.0 and 1.11.0 side by side on the letter and general surfaces. The 1961 corpus has no job postings and no headings, so three rules fired there that it couldn't catch: H10 blocked "must-have" 34 times, H27 warned on 62 title-case headings, every one holding a name, a job title or a date ("# Positioning: Switchgrass Freight Co. · Supply Chain Planning Analyst"), and H28 warned 176 times on handback labels that shared a word with their item somewhere later ("**First review:** Fix first").
+
+The check, `scripts/check_voice.py`:
+- Changed: H10 no longer reads "must-have". It's the hiring term ("a must-have requirement"); "must-visit", "must-see" and "must-try" still block.
+- Removed: H27's title-case check. APA and Chicago headline style both use title case, so it's a house style a human writer chooses, not a tell. Emoji and arrows in headings and list marks, and three or more dividers, still warn.
+- Changed: H28's label check fires only when the item opens on the label's word, after an article or a possessive ("- **Performance:** Performance improved", "- **Security:** The security team..."). A pronoun in the label doesn't count, and neither does a file name as the value ("- **Resume:** resume.txt").
+- Changed: the checker's version, to 1.11.1.
+
+The skill's files: `full-check.md`'s H10, H27 and H28 entries; `tells.md`'s decoration row, which now says title or sentence case is the template's call; and `proposal.md`, which drops "in sentence case". `tests/test_humanizer_patterns.py` swaps the title-case test for an emoji heading and adds four: title case passes, `--skip H27` turns off an emoji heading, "must-have" passes and a label that shares a word later passes.
+
+The test: on job-seeker-ops' 252 files on the letter surface, 1.11.1 adds 2 blocks to 1.10.0's report, both H12 on Claude's own chat lines in test transcripts ("Want me to revise the resume?"), and warnings: 5 on "commitment to" (H22), 2 on bold labels, 1 on dividers and 1 on three sentences opening on the same word. On Humanizer's 40 AI examples, 1.11.1 blocks 23, warns on 11 and misses 6: the five from 1.11.0 and a title-case heading, by the ruling above. On Humanizer's 39 clean rewrites and on the Brown corpus, the report matches 1.11.0's. All 12 tests in `tests/test_humanizer_patterns.py` and the 3 in `tests/test_resume_surface.py` pass.
+
 ## 1.11.0 · Humanizer's patterns, measured on human writing
 
 Why: on November 30, 2026, the owner compared this skill with Humanizer 3.1.0 (github.com/blader/humanizer, MIT), a widely used skill that rewrites AI text, built on Wikipedia's "Signs of AI writing". This check, run on Humanizer's 40 examples of AI writing, blocked 7, warned on 8 and missed 25. The misses included tells this skill's own rules already named, like "This doesn't mean X. It means Y.", and families it had no rule for, like "serves as" for "is", "Despite these challenges, it continues to thrive" and an objection nobody raised. The owner ruled to bring Humanizer's patterns in, and where the two skills disagree, to take the more human position.
